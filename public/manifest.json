@@ -1,0 +1,69 @@
+{
+  "name": "Warehouse Management System",
+  "short_name": "Warehouse",
+  "description": "Warehouse inventory management system for efficient stock control",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#3b82f6",
+  "orientation": "portrait",
+  "scope": "/",
+  "dir": "ltr",
+  "lang": "en",
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "/favicon/favicon.png",
+      "sizes": "72x72 96x96 128x128 144x144 152x152 192x192 384x384 512x512 1000x1000",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Dashboard",
+      "short_name": "Dashboard",
+      "description": "View warehouse dashboard",
+      "url": "/dashboard",
+      "icons": [{ "src": "/favicon/favicon.png", "sizes": "96x96" }]
+    },
+    {
+      "name": "Add Product",
+      "short_name": "Add Product",
+      "description": "Add new products to inventory",
+      "url": "/dashboard/products/add",
+      "icons": [{ "src": "/favicon/favicon.png", "sizes": "96x96" }]
+    },
+    {
+      "name": "Inventory",
+      "short_name": "Inventory",
+      "description": "Manage warehouse inventory",
+      "url": "/dashboard/inventory",
+      "icons": [{ "src": "/favicon/favicon.png", "sizes": "96x96" }]
+    },
+    {
+      "name": "Scan Barcode",
+      "short_name": "Scan",
+      "description": "Scan product barcodes",
+      "url": "/dashboard/scan",
+      "icons": [{ "src": "/favicon/favicon.png", "sizes": "96x96" }]
+    }
+  ],
+  "categories": ["business", "productivity", "utilities"],
+  "screenshots": [
+    {
+      "src": "/screenshots/desktop-dashboard.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Warehouse Dashboard - Desktop View"
+    },
+    {
+      "src": "/screenshots/mobile-inventory.png",
+      "sizes": "390x844",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Warehouse Inventory - Mobile View"
+    }
+  ]
+}

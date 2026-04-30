@@ -1,0 +1,38 @@
+{
+  "warehouse": {
+    "title": "Warehouse Details",
+    "subtitle": "Manage your warehouses, track inventory, and assign managers. Click on a warehouse to view details or edit.",
+    "addButton": "Add Warehouse",
+    "details": {
+      "title": "Warehouse Details",
+      "editAll": "Edit All",
+      "delete": "Delete",
+      "deleteConfirmation": "Are you sure you want to delete {name}? This action cannot be undone.",
+      "cancel": "Cancel",
+      "tabs": {
+        "general": "General",
+        "chambers": "Chambers"
+      }
+    },
+    "fields": {
+      "name": "Warehouse Name",
+      "location": "Location",
+      "capacity": "Capacity",
+      "contact": "Contact Number",
+      "gstin": "GSTIN",
+      "regNumber": "Registration Number",
+      "description": "Description",
+      "manager": "Warehouse Manager",
+      "active": "Active",
+      "chambers": "Chambers",
+      "updated": "Last Updated",
+      "floor": "Floor",
+      "xDimension": "X Dimension",
+      "yDimension": "Y Dimension",
+      "approxCapacity": "Approx Capacity",
+      "unassigned": "Unassigned"
+    },
+    "noChambers": "No chambers defined for this warehouse.",
+    "id": "ID"
+  }
+}

@@ -1,0 +1,46 @@
+[
+  {
+    "invoiceNumber": "0002279024",
+    "farmerName": "Shubham Wattamwar",
+    "mobileNo": "88009900000",
+    "date": "12/01/2025",
+    "items": [
+      {
+        "id": "0",
+        "marking": "SRW50",
+        "quantity": 10,
+        "weightPerQty": 2,
+        "totalWeight": 20,
+        "note": "1/15",
+        "location": null
+      },
+      {
+        "id": "1",
+        "marking": "SRW25",
+        "quantity": 25,
+        "weightPerQty": 15,
+        "totalWeight": 375,
+        "note": "1/13",
+        "location": null
+      },
+      {
+        "id": "2",
+        "marking": "SRW45",
+        "quantity": 45,
+        "weightPerQty": 15,
+        "totalWeight": 675,
+        "note": "1/16",
+        "location": null
+      },
+      {
+        "id": "3",
+        "marking": "SRW10",
+        "quantity": 9,
+        "weightPerQty": 15,
+        "totalWeight": 135,
+        "note": "1/12",
+        "location": null
+      }
+    ]
+  }
+] 

@@ -1,0 +1,31 @@
+import { DefaultSession, DefaultUser } from "next-auth"
+import { JWT as DefaultJWT } from "next-auth/jwt"
+
+declare module "next-auth" {
+  interface Session {
+    user: {
+      id: string
+      email?: string | null
+      name?: string | null
+      image?: string | null
+      role?: string
+      isEmailVerified?: boolean
+      preferredLanguage?: string
+    }
+  }
+
+  interface User extends DefaultUser {
+    role?: string
+    isEmailVerified?: boolean
+    preferredLanguage?: string
+  }
+}
+
+declare module "next-auth/jwt" {
+  interface JWT extends DefaultJWT {
+    id?: string
+    role?: string
+    isEmailVerified?: boolean
+    preferredLanguage?: string
+  }
+}

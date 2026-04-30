@@ -1,0 +1,705 @@
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  admin
+  manager
+  superAdmin
+  viewer
+  user
+}
+
+model User {
+  id                String          @id @default(auto()) @map("_id") @db.ObjectId
+  name              String?
+  email             String          @unique
+  emailVerified     DateTime?
+  isEmailVerified   Boolean?        @default(false)
+  verificationToken String?
+  resetToken        String?
+  resetTokenExpiry  DateTime?
+  image             String?
+  accounts          Account[]
+  sessions          Session[]
+  role              String          @default("default")
+  password          String?
+  Authenticator     Authenticator[]
+  managedWarehouses Warehouse[] // Warehouses managed by this user
+  preferredLanguage String?         @default("en")
+
+  createdItems Item[]    @relation("CreatedItems")
+  updatedItems Item[]    @relation("UpdatedItems")
+  inwards      Inward[]
+  outwards     Outward[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  language  String? // User's language preference
+
+  createdInwardEntries  InwardEntry[]  @relation("UserCreatedInwardEntries")
+  createdOutwardEntries OutwardEntry[] @relation("UserCreatedOutwardEntries")
+  Labor                 Labor[]
+}
+
+model Account {
+  id                String  @id @default(auto()) @map("_id") @db.ObjectId
+  userId            String  @db.ObjectId
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.String
+  access_token      String? @db.String
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.String
+  session_state     String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  sessionToken String   @unique
+  userId       String   @db.ObjectId
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model VerificationToken {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Authenticator {
+  credentialID         String  @id @map("_id")
+  userId               String  @db.ObjectId
+  providerAccountId    String
+  credentialPublicKey  String
+  counter              Int
+  credentialDeviceType String
+  credentialBackedUp   Boolean
+  transports           String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, credentialID])
+}
+
+model Warehouse {
+  id                 String   @id @default(auto()) @map("_id") @db.ObjectId
+  name               String
+  location           String?
+  capacity           Int?
+  isActive           Boolean  @default(true)
+  description        String?
+  manager            User?    @relation(fields: [managerId], references: [id])
+  managerId          String?  @db.ObjectId
+  managerName        String?
+  gstin              String?
+  registrationNumber String?
+  contactNumber      String?
+  chambers           Json?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  inwardEntries  InwardEntry[]
+  outwardEntries OutwardEntry[]
+}
+
+model Item {
+  id            String                  @id @default(auto()) @map("_id") @db.ObjectId
+  name          String                  @unique
+  inventoryUnit String // kg, box, liter, etc.
+  rate          Float?
+  startDate     DateTime?
+  endDate       DateTime?
+  inwardRecords InwardInventoryRecord[]
+  inwards       Inward[]
+  outwards      Outward[]
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @updatedAt
+  createdByUser User?                   @relation("CreatedItems", fields: [createdBy], references: [id])
+  createdBy     String?                 @db.ObjectId
+  updatedByUser User?                   @relation("UpdatedItems", fields: [updatedBy], references: [id])
+  updatedBy     String?                 @db.ObjectId
+}
+
+model Farmer {
+  id       String   @id @default(auto()) @map("_id") @db.ObjectId
+  name     String
+  mobileNo String
+  inwards  Inward[]
+}
+
+model Inward {
+  id               String                  @id @default(auto()) @map("_id") @db.ObjectId
+  invoiceNumber    String                  @unique
+  item             Item?                   @relation(fields: [itemId], references: [id])
+  itemId           String?                 @db.ObjectId
+  user             User?                   @relation(fields: [userId], references: [id])
+  userId           String?                 @db.ObjectId
+  farmer           Farmer?                 @relation(fields: [farmerId], references: [id])
+  farmerId         String?                 @db.ObjectId
+  totalQuantity    Int
+  totalWeight      Float
+  transactionDate  DateTime
+  inventoryRecords InwardInventoryRecord[]
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
+}
+
+model InwardInventoryRecord {
+  id                String   @id @default(auto()) @map("_id") @db.ObjectId
+  inward            Inward   @relation(fields: [inwardId], references: [id])
+  inwardId          String   @db.ObjectId
+  item              Item     @relation(fields: [itemId], references: [id])
+  itemId            String   @db.ObjectId
+  originalQuantity  Int
+  currentQuantity   Int
+  weightLiterPerBox Float?
+  marking           String // e.g., SRW45, PRW52
+  remark            String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  location         InwardLocation?
+  outwardInventory OutwardInventoryRecord[]
+}
+
+// Dealer/Customer Management
+model Dealer {
+  id        String         @id @default(auto()) @map("_id") @db.ObjectId
+  name      String
+  mobile    String
+  address   String?
+  gst       String?
+  email     String?
+  isActive  Boolean        @default(true)
+  outwards  OutwardEntry[]
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@index([name])
+  @@index([mobile])
+}
+
+// Outward Entry (Dispatch/Delivery)
+model OutwardEntry {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  receiptNumber String   @unique // Auto-generated: OUT-YYMMDD-XXXX
+  outwardDate   DateTime
+  dealer        Dealer   @relation(fields: [dealerId], references: [id])
+  dealerId      String   @db.ObjectId
+  partyName     String // Dealer name cached for quick access
+  deliveredBy   String? // Person or logistics partner
+  vehicleNumber String?
+  driverName    String?
+  driverMobile  String?
+  remarks       String?
+  totalBoxes    Int      @default(0)
+  totalWeight   Float    @default(0)
+  status        String   @default("completed") // completed, cancelled
+
+  // Related inward entries for labor cost tracking
+  relatedInwardEntryIds String[] @db.ObjectId
+
+  items       OutwardItem[]
+  warehouse   Warehouse?    @relation(fields: [warehouseId], references: [id])
+  warehouseId String?       @db.ObjectId
+
+  createdBy   User?   @relation("UserCreatedOutwardEntries", fields: [createdById], references: [id])
+  createdById String? @db.ObjectId
+
+  laborAssignments LaborAssignment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([outwardDate])
+  @@index([dealerId])
+  @@index([status])
+}
+
+// Individual items in an outward entry
+model OutwardItem {
+  id             String       @id @default(auto()) @map("_id") @db.ObjectId
+  outwardEntry   OutwardEntry @relation(fields: [outwardEntryId], references: [id], onDelete: Cascade)
+  outwardEntryId String       @db.ObjectId
+
+  // Link to inward item
+  inwardItem   InwardItem @relation(fields: [inwardItemId], references: [id])
+  inwardItemId String     @db.ObjectId
+
+  // Item details (cached for performance)
+  marking      String
+  type         String
+  quantity     Int // Number of boxes
+  weightPerBox Float
+  totalWeight  Float // quantity × weightPerBox
+
+  // Location tracking
+  locationUnassigned Boolean   @default(false)
+  unassignedAt       DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([outwardEntryId])
+  @@index([inwardItemId])
+}
+
+// Legacy Outward model (keeping for backwards compatibility)
+model Outward {
+  id               String                   @id @default(auto()) @map("_id") @db.ObjectId
+  invoiceNumber    String                   @unique
+  item             Item?                    @relation(fields: [itemId], references: [id])
+  itemId           String?                  @db.ObjectId
+  user             User?                    @relation(fields: [userId], references: [id])
+  userId           String?                  @db.ObjectId
+  totalQuantity    Int
+  totalWeight      Float
+  transactionDate  DateTime
+  inventoryRecords OutwardInventoryRecord[]
+  status           String?
+  createdAt        DateTime                 @default(now())
+  updatedAt        DateTime                 @updatedAt
+}
+
+model InwardLocation {
+  id                      String                 @id @default(auto()) @map("_id") @db.ObjectId
+  floor                   String
+  chamber                 String
+  row                     String
+  column                  String
+  inwardItemId            String                 @unique @db.ObjectId
+  inwardItem              InwardItem             @relation(fields: [inwardItemId], references: [id])
+  inwardInventoryRecordId String?                @unique @db.ObjectId
+  inwardInventoryRecord   InwardInventoryRecord? @relation(fields: [inwardInventoryRecordId], references: [id])
+
+  @@unique([floor, chamber, row, column])
+}
+
+model OutwardInventoryRecord {
+  id                String                @id @default(auto()) @map("_id") @db.ObjectId
+  outward           Outward               @relation(fields: [outwardId], references: [id])
+  outwardId         String                @db.ObjectId
+  inwardInventory   InwardInventoryRecord @relation(fields: [inwardInventoryId], references: [id])
+  inwardInventoryId String                @db.ObjectId
+  quantity          Int
+  weight            Float
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+}
+
+model InwardEntry {
+  id            String       @id @default(auto()) @map("_id") @db.ObjectId
+  invoiceNumber String       @unique
+  customerName  String
+  mobile        String
+  inwardDate    DateTime
+  status        String       @default("active")
+  items         InwardItem[]
+  warehouse     Warehouse?   @relation(fields: [warehouseId], references: [id])
+  warehouseId   String?      @db.ObjectId
+
+  createdBy   User?   @relation("UserCreatedInwardEntries", fields: [createdById], references: [id])
+  createdById String? @db.ObjectId
+
+  laborAssignments LaborAssignment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model InwardItem {
+  id            String  @id @default(auto()) @map("_id") @db.ObjectId
+  type          String
+  marking       String
+  quantity      Int
+  weightPerUnit Float
+  totalWeight   Float
+  sample        Float   @default(0)
+  note          String?
+
+  inwardEntry   InwardEntry @relation(fields: [inwardEntryId], references: [id], onDelete: Cascade)
+  inwardEntryId String      @db.ObjectId
+
+  inwardLocation InwardLocation?
+  outwardItems   OutwardItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Labor {
+  id               String            @id @default(auto()) @map("_id") @db.ObjectId
+  aadharCard       String            @unique
+  photograph       Bytes? // Made optional
+  name             String
+  mobileNo         String
+  perBoxRate       Float             @default(0) // Rate per box for wage calculation
+  isActive         Boolean           @default(true) // All labors are active by default
+  laborAssignments LaborAssignment[]
+  wageBillItems    WageBillItem[]
+  joinedAt         DateTime          @default(now())
+
+  createdById String? @db.ObjectId
+  updatedBy   User?   @relation(fields: [updatedById], references: [id])
+  updatedById String? @db.ObjectId
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive])
+  @@index([mobileNo])
+  @@index([name])
+}
+
+model LaborAssignment {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  // Operation details
+  operationType String // "inward", "outward", "sample_inward", "sample_outward", "assign_location"
+  operationId   String  @db.ObjectId // Reference to operation
+  operationRef  String? // Invoice/Receipt number for display
+
+  // Labor details
+  labor   Labor  @relation(fields: [laborId], references: [id])
+  laborId String @db.ObjectId
+
+  // Box and wage calculation
+  totalBoxes     Int // Total boxes in the operation
+  assignedBoxes  Int // Boxes assigned to this labor
+  perBoxRate     Float // Rate at the time of assignment
+  calculatedWage Float // assignedBoxes × perBoxRate
+
+  // Assignment metadata
+  assignedDate DateTime @default(now())
+  assignedBy   String? // User who assigned
+
+  // Wage bill tracking
+  includedInBill Boolean @default(false)
+  wageBillId     String? @db.ObjectId
+
+  // Legacy support
+  inwardEntry    InwardEntry?  @relation(fields: [inwardEntryId], references: [id])
+  inwardEntryId  String?       @db.ObjectId
+  outwardEntry   OutwardEntry? @relation(fields: [outwardEntryId], references: [id])
+  outwardEntryId String?       @db.ObjectId
+  assignedAt     DateTime      @default(now())
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([laborId, operationId, operationType])
+  @@index([operationType])
+  @@index([operationId])
+  @@index([laborId])
+  @@index([inwardEntryId])
+  @@index([assignedDate])
+  @@index([includedInBill])
+}
+
+// Wage Bill Request (created by Manager)
+model WageBill {
+  id         String @id @default(auto()) @map("_id") @db.ObjectId
+  billNumber String @unique // Auto-generated: WB-YYMMDD-XXXX
+
+  // Request details
+  requestedBy     String   @db.ObjectId // Manager who created
+  requestedByName String // Manager name for display
+  requestDate     DateTime @default(now())
+
+  // Period covered
+  periodFrom DateTime
+  periodTo   DateTime
+
+  // Bill items
+  items WageBillItem[]
+
+  // Totals
+  totalLabors Int
+  totalBoxes  Int
+  totalWages  Float
+
+  // Approval workflow
+  status String @default("pending") // "pending", "approved", "rejected"
+
+  approvedBy     String?   @db.ObjectId
+  approvedByName String?
+  approvalDate   DateTime?
+
+  rejectedBy      String?   @db.ObjectId
+  rejectedByName  String?
+  rejectionDate   DateTime?
+  rejectionReason String?
+
+  // Bill receipt
+  receiptGenerated Boolean @default(false)
+  receiptUrl       String?
+
+  notes String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([requestedBy])
+  @@index([requestDate])
+}
+
+// Individual labor items in a wage bill
+model WageBillItem {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  wageBillId String   @db.ObjectId
+  wageBill   WageBill @relation(fields: [wageBillId], references: [id], onDelete: Cascade)
+
+  laborId     String @db.ObjectId
+  labor       Labor  @relation(fields: [laborId], references: [id])
+  laborName   String // Cached for display
+  laborMobile String // Cached for display
+
+  // Work summary
+  totalBoxes     Int // Total boxes handled in the period
+  perBoxRate     Float // Rate applied
+  calculatedWage Float // totalBoxes × perBoxRate
+
+  // Work breakdown (optional details)
+  workDates     String? // JSON array of dates worked
+  operationRefs String? // JSON array of operation references
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([wageBillId])
+  @@index([laborId])
+}
+
+model SampleOutwardReceipt {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  date         DateTime @default(now()) // Auto-generated from timestamp
+  receiptNo    String // Receipt number (can be auto-generated or user input)
+  traderName   String
+  address      String
+  destination  String
+  vehicleNo    String
+  poc          String? // Point of Contact
+  mobileNumber String? // Mobile number (10 digits)
+
+  items SampleOutwardItem[] // Relation to items
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model SampleOutwardItem {
+  id                String               @id @default(auto()) @map("_id") @db.ObjectId
+  srNo              Int // Serial number (1, 2, 3, ...)
+  invoiceId         String // Invoice number (from inward)
+  marking           String
+  quantity          Int
+  sampleWeight      Float // Sample weight per box
+  totalSampleWeight Float                @default(0) // quantity * sampleWeight
+  receipt           SampleOutwardReceipt @relation(fields: [receiptId], references: [id], onDelete: Cascade)
+  receiptId         String               @db.ObjectId
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model SampleInwardReceipt {
+  id               String   @id @default(auto()) @map("_id") @db.ObjectId
+  date             DateTime @default(now()) // Auto-generated from timestamp
+  receiptNo        String // Receipt number (can be auto-generated or user input)
+  traderName       String
+  address          String
+  from             String // Origin/destination
+  vehicleNo        String
+  outwardReceiptNo String // Reference to the Sample Outward Receipt Number (SOXXX)
+  poc              String? // Point of Contact
+  mobileNumber     String? // Mobile number (10 digits)
+  note             String? // Optional note about quantity differences or observations
+
+  items SampleInwardItem[] // Relation to items
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model SampleInwardItem {
+  id                   String              @id @default(auto()) @map("_id") @db.ObjectId
+  srNo                 Int // Serial number (1, 2, 3, ...)
+  invoiceId            String // Invoice number (from outward receipt)
+  marking              String
+  boxesOut             Int // Boxes count going out (from outward receipt)
+  boxesIn              Int // Boxes count coming in (user input)
+  sampleQtyOut         Float // Sample quantity per box going out (from outward receipt)
+  sampleQtyIn          Float // Sample quantity per box coming in (user input)
+  totalSampleWeightOut Float               @default(0) // boxesOut * sampleQtyOut
+  totalSampleWeightIn  Float               @default(0) // boxesIn * sampleQtyIn
+  receipt              SampleInwardReceipt @relation(fields: [receiptId], references: [id], onDelete: Cascade)
+  receiptId            String              @db.ObjectId
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AccessRequest {
+  id          String    @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String    @db.ObjectId
+  userEmail   String
+  userName    String?
+  status      String    @default("pending") // pending, approved, rejected
+  requestedAt DateTime  @default(now())
+  resolvedAt  DateTime?
+  resolvedBy  String?   @db.ObjectId
+  message     String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([status])
+}
+
+// Payment Collection
+enum PaymentType {
+  Cash
+  UPI
+  NetBanking
+  Cheque
+}
+
+enum PaymentCategory {
+  Inward
+  Outward
+}
+
+model Payment {
+  id String @id @default(auto()) @map("_id") @db.ObjectId
+
+  // Payment linking
+  category           PaymentCategory
+  transactionType    String // "inward" or "outward"
+  transactionId      String          @db.ObjectId // InwardEntry or OutwardEntry ID
+  transactionRef     String // Invoice/Receipt number for display
+  transactionDate    DateTime // Date of the original transaction
+  customerName       String // Customer/Dealer name
+  transactionAmount  Float? // Original transaction amount (optional)
+
+  // Payment details
+  paymentType   PaymentType
+  paymentDate   DateTime
+  amount        Float
+  notes         String?
+
+  // Payment type specific fields
+  transactionId_UPI String? // For UPI payments
+  utrNumber         String? // For Net Banking payments
+  chequeNumber      String? // For Cheque payments
+
+  // Audit trail
+  createdBy     String   @db.ObjectId
+  createdByName String
+  createdAt     DateTime @default(now())
+  updatedBy     String?  @db.ObjectId
+  updatedByName String?
+  updatedAt     DateTime @updatedAt
+
+  @@index([category])
+  @@index([transactionType])
+  @@index([transactionId])
+  @@index([paymentDate])
+  @@index([createdBy])
+}
+
+// Billing & Invoice System
+model Bill {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  billNumber String   @unique // Bill number format: BILL-YYMMDD-XXXX
+  billDate   DateTime @default(now())
+
+  // Link to transaction
+  transactionType String // "outward" 
+  transactionId   String   @db.ObjectId // OutwardEntry ID
+  transactionRef  String // Receipt/Invoice number
+  
+  // Customer details
+  customerName    String
+  customerAddress String?
+  customerGST     String?
+  customerMobile  String?
+
+  // Warehouse details
+  warehouseName     String
+  warehouseAddress  String?
+  warehouseGST      String?
+  warehouseRegNo    String?
+
+  // Period details
+  inwardDate  DateTime // When goods came in
+  outwardDate DateTime // When goods went out
+  storageDays Int // Number of days stored
+
+  // Charge breakdown
+  rentAmount      Float   @default(0) // Storage rent
+  laborInward     Float   @default(0) // Inward labor charges
+  laborOutward    Float   @default(0) // Outward labor charges
+  insurance       Float   @default(0) // Insurance charges
+  stationery      Float   @default(0) // Stationery charges
+  other           Float   @default(0) // Other charges
+  notes           String? // Additional notes
+
+  // Taxable amount (before GST)
+  taxableAmount Float @default(0)
+
+  // GST calculations
+  cgstPercent Float   @default(0) // CGST percentage
+  cgstAmount  Float   @default(0) // CGST amount
+  sgstPercent Float   @default(0) // SGST percentage
+  sgstAmount  Float   @default(0) // SGST amount
+  igstPercent Float   @default(0) // IGST percentage
+  igstAmount  Float   @default(0) // IGST amount
+  gstType     String? // "intrastate" (CGST+SGST) or "interstate" (IGST)
+
+  // Total
+  totalAmount Float @default(0) // Final amount after GST
+
+  // Payment status
+  paymentStatus String @default("pending") // "pending", "partial", "paid"
+  paidAmount    Float  @default(0)
+  balanceAmount Float  @default(0)
+
+  // Audit trail
+  createdBy     String   @db.ObjectId
+  createdByName String
+  createdAt     DateTime @default(now())
+  updatedBy     String?  @db.ObjectId
+  updatedByName String?
+  updatedAt     DateTime @updatedAt
+
+  @@index([billDate])
+  @@index([transactionId])
+  @@index([customerName])
+  @@index([paymentStatus])
+  @@index([createdBy])
+}
