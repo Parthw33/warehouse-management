@@ -3,22 +3,9 @@ import { NextResponse } from 'next/server';
 import { authConfig } from './auth.config';
 import { hasDashboardAccess } from '@/lib/utils';
 import { hasRouteAccess } from '@/lib/route-permissions';
+import { isProtectedRoute } from '@/lib/protected-routes';
 
 const { auth } = NextAuth(authConfig);
-
-const PROTECTED_PREFIXES = [
-  '/dashboard',
-  '/admin',
-  '/inward',
-  '/outward',
-  '/sample',
-  '/billing',
-  '/payments',
-];
-
-function isProtectedRoute(pathname: string): boolean {
-  return PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix));
-}
 
 export default auth((req) => {
   const { nextUrl } = req;

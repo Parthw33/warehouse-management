@@ -3,9 +3,9 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { signIn } from 'next-auth/react';
+import { getSession, signIn } from 'next-auth/react';
 import toast from 'react-hot-toast';
-import { registerUser, checkEmailVerification } from '@/app/actions/authActions';
+import { registerUser } from '@/app/actions/authActions';
 import { AuthLayout } from './AuthLayout';
 import { LoginForm } from './pages/LoginForm';
 import { SignupForm } from './pages/SignupForm';
@@ -22,41 +22,92 @@ export default function AuthPage() {
     const email = formData.get('email') as string;
     const password = formData.get('password') as string;
 
+    /** Session cookie can lag one tick behind the credentials response; poll briefly. */
+    const pollSessionForEmail = async (expectedEmail: string) => {
+      const normalized = expectedEmail.toLowerCase();
+      for (let i = 0; i < 12; i++) {
+        const session = await getSession({ broadcast: i === 0 });
+        if (session?.user?.email?.toLowerCase() === normalized) {
+          return session;
+        }
+        await new Promise((r) => setTimeout(r, 80));
+      }
+      return null;
+    };
+
+    /** Returns true if login flow completed (verify redirect or dashboard navigation). */
+    const continueAfterSuccessfulAuth = async (): Promise<boolean> => {
+      // Use JWT-backed session only — avoid checkEmailVerification server action here; it can
+      // fail or race right after signIn while credentials already succeeded (false "Login failed").
+      const session = await pollSessionForEmail(email);
+      if (!session?.user) {
+        toast.error('Could not load your session. Please try signing in again.');
+        return false;
+      }
+
+      const verified = session.user.isEmailVerified === true;
+      if (!verified) {
+        toast.error('Please verify your email to continue');
+        router.push(`/auth/verify-email?email=${encodeURIComponent(email)}`);
+        return true;
+      }
+
+      toast.success('Logged in successfully');
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      window.location.href = '/dashboard';
+      return true;
+    };
+
+    const tryRecoverSessionAfterSignInThrow = async (): Promise<boolean> => {
+      try {
+        return await continueAfterSuccessfulAuth();
+      } catch (postAuthError) {
+        console.error(postAuthError);
+        return false;
+      }
+    };
+
     try {
-      // Attempt to sign in
+      // Absolute callbackUrl so Auth.js / next-auth client never does `new URL(relative)` on the
+      // credential response (that throws and surfaces as "Login failed" even when cookies are set).
+      const callbackUrl =
+        typeof window !== 'undefined'
+          ? `${window.location.origin}/dashboard`
+          : '/dashboard';
+
       const result = await signIn('credentials', {
         email,
         password,
         redirect: false,
+        callbackUrl,
       });
 
       if (result?.error) {
-        // Check if it's an email verification error
         if (result.error === 'EmailNotVerified') {
           toast.error('Please verify your email before signing in');
           router.push(`/auth/verify-email?email=${encodeURIComponent(email)}`);
         } else {
           toast.error('Invalid email or password');
         }
-      } else if (result?.ok) {
-        // Login successful - check email verification status
-        const verificationStatus = await checkEmailVerification(email);
-
-        if (!verificationStatus?.isEmailVerified) {
-          // Email not verified - redirect to verification page
-          toast.error('Please verify your email to continue');
-          router.push(`/auth/verify-email?email=${encodeURIComponent(email)}`);
-        } else {
-          // Email verified - proceed to dashboard
-          toast.success('Logged in successfully');
-          // Small delay to ensure session is set before redirect
-          await new Promise(resolve => setTimeout(resolve, 500));
-          window.location.href = '/dashboard';
-        }
+        return;
       }
+
+      if (result?.ok === true) {
+        await continueAfterSuccessfulAuth();
+        return;
+      }
+
+      if (await tryRecoverSessionAfterSignInThrow()) {
+        return;
+      }
+
+      toast.error('Invalid email or password');
     } catch (error) {
       console.error('Login error:', error);
-      toast.error('Login failed. Please try again.');
+      const recovered = await tryRecoverSessionAfterSignInThrow();
+      if (!recovered) {
+        toast.error('Login failed. Please try again.');
+      }
     } finally {
       setIsLoading(false);
     }
@@ -104,7 +155,10 @@ export default function AuthPage() {
     try {
       // Google sign in will automatically mark email as verified
       await signIn('google', {
-        callbackUrl: '/dashboard', // Direct to dashboard as Google accounts are pre-verified
+        callbackUrl:
+          typeof window !== 'undefined'
+            ? `${window.location.origin}/dashboard`
+            : '/dashboard',
         redirect: true,
       });
     } catch (error) {
