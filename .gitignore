@@ -5,8 +5,17 @@
 /.pnp
 .pnp.js
 
-# testing
-/coverage
+# testing (artifacts & caches — keep *.test.ts / e2e specs in git)
+/coverage/
+/playwright-report/
+/test-results/
+/blob-report/
+/playwright/.cache/
+playwright/.auth/
+.vitest/
+*.lcov
+junit.xml
+results.xml
 
 # next.js
 /.next/

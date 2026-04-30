@@ -1,4 +1,5 @@
 import type { NextAuthConfig } from 'next-auth';
+import { getServerAppBaseUrl } from '@/lib/appUrl';
 
 declare module 'next-auth' {
   interface Session {
@@ -45,7 +46,7 @@ export const authConfig = {
           token.isEmailVerified = true;
 
           try {
-            const response = await fetch(`${process.env.NEXTAUTH_URL}/api/user/manage`, {
+            const response = await fetch(`${getServerAppBaseUrl()}/api/user/manage`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
@@ -62,7 +63,7 @@ export const authConfig = {
             token.id = dbUser.id;
             token.role = dbUser.role && dbUser.role !== 'default' ? dbUser.role : 'viewer';
 
-            const userDetailsRes = await fetch(`${process.env.NEXTAUTH_URL}/api/user/language`, {
+            const userDetailsRes = await fetch(`${getServerAppBaseUrl()}/api/user/language`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ email: user.email }),

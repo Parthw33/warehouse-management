@@ -299,8 +299,8 @@ export function Sidebar({
                 </div>
               </div>
 
-              {/* Admin-only System section */}
-              {(user?.role === 'admin' || user?.role === 'superAdmin') && (
+              {/* System links (Users & Roles, etc.) — items are already role-filtered in nav config */}
+              {systemItems.length > 0 && (
                 <>
                   <Separator className="my-4" />
                   <div>

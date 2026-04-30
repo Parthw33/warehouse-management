@@ -1,4 +1,6 @@
-import { ReactNode } from 'react';
+'use client';
+
+import { ReactNode, useState } from 'react';
 import { Sidebar } from '@/components/layout/sidebar';
 import { SidebarUser } from '@/types/user';
 import { Header } from '@/components/layout/header';
@@ -20,10 +22,18 @@ export function AppLayout({
   onSidebarToggle,
   translations,
 }: AppLayoutProps) {
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
+  const role = session?.user?.role;
+  const headerUserRole =
+    role === 'admin' || role === 'manager' || role === 'user' || role === 'superAdmin'
+      ? (role as 'admin' | 'manager' | 'user' | 'superAdmin')
+      : undefined;
+
   return (
     <div className="flex h-screen bg-gray-50">
-      {/* Static sidebar for desktop */}
-      <div className="hidden lg:flex w-64">
+      {/* Desktop sidebar */}
+      <div className="hidden w-64 lg:flex">
         <Sidebar
           isOpen={true}
           onClose={() => {}}
@@ -33,33 +43,26 @@ export function AppLayout({
         />
       </div>
 
-      {/* Mobile sidebar */}
+      {/* Mobile drawer */}
       <Sidebar
-        isOpen={false}
-        onClose={() => {}}
+        isOpen={mobileSidebarOpen}
+        onClose={() => setMobileSidebarOpen(false)}
         user={user}
         onToggleCollapse={onSidebarToggle}
         className="lg:hidden"
         translations={translations}
       />
 
-      {/* Main content area */}
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <Header
-          onMenuClick={() => {}}
-          translations={{}}
+          onMenuClick={() => setMobileSidebarOpen(true)}
+          translations={translations}
           searchBar={true}
           warehouseName={true}
-          userRole={
-            session?.user?.role === 'admin' ||
-            session?.user?.role === 'manager' ||
-            session?.user?.role === 'user'
-              ? session.user.role
-              : undefined
-          }
+          userRole={headerUserRole}
         />
 
-        <main className="flex-1 overflow-y-auto">
+        <main className="min-h-0 flex-1 overflow-y-auto">
           <div className="py-6">
             <div className="px-4 sm:px-6 lg:px-8">{children}</div>
           </div>

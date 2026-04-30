@@ -1,5 +1,12 @@
 import { InlineLoader } from '@/components/ui/global-loader';
 import { useCurrentUserRole } from '@/hooks/useCurrentUserRole';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 interface RoleSelectorProps {
   value: string;
@@ -73,17 +80,26 @@ export function RoleSelector({
     return <div className="text-xs text-red-600 font-medium">Cannot modify {targetUserRole}</div>;
   }
 
+  if (availableOptions.length === 0) {
+    return <div className="text-xs text-muted-foreground">No roles available</div>;
+  }
+
+  const safeValue = availableOptions.some((o) => o.value === value)
+    ? value
+    : availableOptions[0].value;
+
   return (
-    <select
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className="block w-full py-1.5 px-2 text-sm border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
-    >
-      {availableOptions.map((option) => (
-        <option key={option.value} value={option.value}>
-          {option.label}
-        </option>
-      ))}
-    </select>
+    <Select value={safeValue} onValueChange={onChange}>
+      <SelectTrigger className="h-10 min-h-[44px] w-full min-w-[8rem] max-w-[220px] touch-manipulation sm:h-9 sm:min-h-0">
+        <SelectValue placeholder="Select role" />
+      </SelectTrigger>
+      <SelectContent position="popper" sideOffset={4} className="z-[200] max-h-[min(60dvh,24rem)]">
+        {availableOptions.map((option) => (
+          <SelectItem key={option.value} value={option.value}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

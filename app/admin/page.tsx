@@ -95,7 +95,7 @@ export default function ManageUsers() {
     <AppLayout
       user={sidebarUser}
       onSidebarToggle={handleSidebarToggle}
-      translations={{}}
+      translations={translations}
       sidebarCollapsed={sidebarCollapsed}
       session={session ? { user: { role: session.user.role ?? undefined } } : undefined}
     >
